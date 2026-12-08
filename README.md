@@ -12,6 +12,7 @@ user-management/
 |---|---|
 | **API base URL the frontend expects** | `http://localhost:8080` (set by `VITE_API_BASE_URL` in `frontend/.env`) |
 | Frontend dev server | `http://localhost:5173` |
+| **Live demo** | App: <https://user-management-one-topaz.vercel.app/> · API: <https://user-management-production-07fdbac3.up.railway.app/users> |
 
 ## Requirements
 
@@ -164,9 +165,25 @@ The frontend is a static site and deploys to **Vercel**. Vercel does not run PHP
 | `src/components/` | `UserTable`, `UserForm`, `UserFormDialog`, `DeleteUserDialog`, and the reusable `Modal`, `FormField`, `Alert`, `Spinner` |
 | `src/App.tsx` | The page: loading, error and empty states, and which dialog is open |
 
+## Assumptions
+
+The specification leaves these points open. This is how I read each one:
+
+- **PHP version.** The specification says PHP 8.1+, but CodeIgniter 4.7 itself requires PHP 8.2, so the project needs 8.2 or newer.
+- **Table and endpoint names.** The table is `user` (singular, as specified) and the endpoints are `/users` (plural, as specified).
+- **Columns.** The table has exactly the seven specified fields. I added no timestamps or soft-delete column.
+- **`gender`.** No allowed values are given. I accept `male`, `female` and `other`, stored as a string.
+- **`age`.** Only "required" is specified. I accept whole numbers from 0 to 150.
+- **`telephone`.** Optional and stored as text, so international formats and leading zeros survive. An empty value is saved as `NULL`.
+- **Lengths.** Names are limited to 100 characters and email to 254.
+- **`PUT` is a full replacement**, so it requires the same fields as `POST`. There is no `PATCH`.
+- **`400` for a body that is not a JSON object.** The specification lists `422` for invalid data; I kept `422` for validation failures and used `400` for a request that cannot be read at all.
+- **`DELETE` is a hard delete**, and a second delete of the same user returns `404`.
+- **No authentication, search or pagination.** None is requested; `GET /users` returns every user.
+
 ## Decisions
 
-- **The table has exactly the specified columns.** The table is named `user` as specified; the endpoints use the plural `/users`. It is created as InnoDB explicitly because some local MySQL setups (WAMP) still default to MyISAM.
+- **The table is created as InnoDB explicitly**, because some local MySQL setups (WAMP) still default to MyISAM.
 - **Email uniqueness is enforced twice on purpose.** The `is_unique` validation rule gives a friendly `422`; the unique index is the real guarantee. If two requests race past the rule, the index rejects the second and the controller still answers `422` rather than `500`.
 - **Validation sits at the HTTP boundary** in a small rules class, not in the controller body or the model, so the same rules serve create and update and the model stays reusable outside HTTP.
 - **`gender` is a validated string** (`male`, `female`, `other`) rather than a MySQL `ENUM`, so adding a value is a code change and not a schema change.
