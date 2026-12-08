@@ -27,6 +27,10 @@ RUN chown -R www-data:www-data writable
 
 ENV CI_ENVIRONMENT=production
 
-# The platform provides PORT. On start: listen on it, apply migrations,
-# insert the sample users (the seeder skips rows that already exist), then serve.
-CMD ["sh", "-c", "sed -ri \"s/^Listen 80$/Listen ${PORT:-80}/\" /etc/apache2/ports.conf && sed -ri \"s/<VirtualHost \*:80>/<VirtualHost *:${PORT:-80}>/\" /etc/apache2/sites-available/000-default.conf && php spark migrate && php spark db:seed UserSeeder && exec apache2-foreground"]
+# The start script listens on the platform's PORT, applies migrations, inserts
+# the sample users and then runs Apache. CRs are stripped in case the file was
+# checked out with Windows line endings.
+COPY docker/start.sh /usr/local/bin/start.sh
+RUN sed -i 's/$//' /usr/local/bin/start.sh && chmod +x /usr/local/bin/start.sh
+
+CMD ["/bin/sh", "/usr/local/bin/start.sh"]
