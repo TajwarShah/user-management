@@ -31,6 +31,6 @@ ENV CI_ENVIRONMENT=production
 # the sample users and then runs Apache. CRs are stripped in case the file was
 # checked out with Windows line endings.
 COPY docker/start.sh /usr/local/bin/start.sh
-RUN sed -i 's/$//' /usr/local/bin/start.sh && chmod +x /usr/local/bin/start.sh
+RUN sed -i 's/\r$//' /usr/local/bin/start.sh && chmod +x /usr/local/bin/start.sh
 
 CMD ["/bin/sh", "/usr/local/bin/start.sh"]
